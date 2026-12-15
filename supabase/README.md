@@ -20,9 +20,9 @@ and minting a password reset link (`lib/supabase-admin.ts`).
 |---|---|
 | `blog_categories` | Category names + `sort_order`; drives the `/blog` filter chips. |
 | `authors` | Article authorship (E-E-A-T): name, role, bio, long bio, photo, LinkedIn. |
-| `blog_posts` | Articles. `body` is a JSONB array of blocks (`h2`/`h3`/`p`/`scripture`/`list`) matching `BlogPost['body']`. `published` gates visibility. |
+| `blog_posts` | Articles. `body` is a JSONB array of blocks (`h2`/`h3`/`p`/`scripture`/`list`) matching `BlogPost['body']`. `published` ("Publish to website") gates the public blog; `members_published` ("Publish to members") gates the members portal Articles tab. Members on with website off is a members-only article. |
 | `events` | Public calendar (`/events`). `published` gates visibility; times are timestamptz. |
-| `sermons` | Sermon/video library (`/resources/sermons` + homepage). `published` gates visibility. |
+| `sermons` | Sermon/video library (`/resources/sermons` + homepage). `published` ("Publish to website") gates the public library; `members_published` ("Publish to members") gates the members portal Sermons tab. Members on with website off is a members-only sermon. |
 | `announcements` | Members-only news for the `/members` dashboard. Never publicly readable. |
 | `member_profiles` | One row per auth user: contact details, directory privacy toggles, `role`, `approved`, plus portal fields (birthday, anniversary, gender, photo focal point, family, approval bookkeeping, welcome email marker, last seen). |
 | `families`, `family_children` | Households: a family card with photo and shared address, and children without their own account. |
@@ -93,7 +93,9 @@ the same email. Special events that member organized are deleted with them.
 
 - **Categories / authors** — public read; editor write.
 - **Posts / events / sermons** — public read of `published = true` only;
-  editors read and write everything (drafts included).
+  editors read and write everything (drafts included). Posts and sermons
+  are also readable by approved members when `members_published = true`
+  (the members portal Sermons and Articles tabs).
 - **Announcements** — readable only by approved members; editor write. No
   anon path exists at all.
 - **Member profiles** — own-row read/update; admins read/update/delete all.
