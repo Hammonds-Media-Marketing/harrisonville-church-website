@@ -48,6 +48,8 @@ export default async function MembersLayout({ children }: { children: ReactNode 
         { href: '/members/chat', label: 'Chat', icon: 'chat' },
         { href: '/members/calendar', label: 'Calendar', icon: 'calendar' },
         { href: '/members/events', label: 'Events', icon: 'events' },
+        { href: '/members/sermons', label: 'Sermons', icon: 'sermons' },
+        { href: '/members/articles', label: 'Articles', icon: 'articles' },
         { href: '/members/profile', label: 'Profile', icon: 'profile' },
         ...(isEditorRole(profile) ? [{ href: '/members/admin', label: 'Admin', icon: 'admin' as const }] : []),
       ]

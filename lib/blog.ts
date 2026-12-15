@@ -1,4 +1,5 @@
 import { cache } from 'react'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { getSupabase } from '@/lib/supabase'
 import type { Database } from '@/lib/database.types'
 import type { Author, BlogCategory, BlogPost } from '@/content/types'
@@ -151,4 +152,43 @@ export async function getAuthor(slug: string): Promise<Author | undefined> {
 
 export function getBlogCategories(): Promise<string[]> {
   return fetchCategories()
+}
+
+// ---------------------------------------------------------------------------
+// Members portal. Reads run under the signed-in member's session, so Row
+// Level Security returns posts published to members (approved members only).
+// Member-only articles never reach the public functions above, which keep
+// filtering on `published` (publish to website).
+// ---------------------------------------------------------------------------
+
+type Client = SupabaseClient<Database>
+
+/** Articles published to members, newest first. Empty when none or on error. */
+export async function memberPosts(supabase: Client): Promise<BlogPost[]> {
+  const { data, error } = await supabase
+    .from('blog_posts')
+    .select('*')
+    .eq('members_published', true)
+    .order('date_published', { ascending: false })
+
+  if (error) {
+    // Before the members-publishing migration runs there is no members flag;
+    // members see what the website shows until then.
+    if (/members_published/.test(error.message)) {
+      const fallback = await supabase
+        .from('blog_posts')
+        .select('*')
+        .eq('published', true)
+        .order('date_published', { ascending: false })
+      return (fallback.data ?? []).map(mapPost)
+    }
+    console.warn('[blog] members read failed:', error.message)
+    return []
+  }
+  return (data ?? []).map(mapPost)
+}
+
+/** One article published to members, by slug. */
+export async function getMemberPost(supabase: Client, slug: string): Promise<BlogPost | undefined> {
+  return (await memberPosts(supabase)).find((p) => p.slug === slug)
 }

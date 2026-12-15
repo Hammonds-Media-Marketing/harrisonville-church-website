@@ -164,6 +164,8 @@ export default async function MembersHomePage() {
                   { href: '/members/chat', label: 'Chat' },
                   { href: '/members/events', label: 'Events and sign-ups' },
                   { href: '/members/directory/birthdays-anniversaries', label: 'Birthdays' },
+                  { href: '/members/sermons', label: 'Sermons' },
+                  { href: '/members/articles', label: 'Articles' },
                 ].map((l) => (
                   <Link
                     key={l.href}

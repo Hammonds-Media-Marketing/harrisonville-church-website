@@ -7,6 +7,7 @@ import { Surface } from '@/components/primitives/Surface'
 import { Badge } from '@/components/primitives/Badge'
 import { Button } from '@/components/primitives/Button'
 import { AdminNotices } from '@/components/members/AdminNotices'
+import { PublishStatusBadge } from '@/components/members/PublishTargetsField'
 import { getSupabaseServer } from '@/lib/supabase-server'
 import { deleteArticleAction } from '@/app/members/admin/actions'
 
@@ -26,7 +27,7 @@ export default async function AdminArticlesPage({
 }) {
   const supabase = await getSupabaseServer()
   const { data } = supabase
-    ? await supabase.from('blog_posts').select('id, slug, title, category, date_published, published, sample').order('date_published', { ascending: false })
+    ? await supabase.from('blog_posts').select('*').order('date_published', { ascending: false })
     : { data: null }
   const posts = data ?? []
   const params = await searchParams
@@ -36,7 +37,7 @@ export default async function AdminArticlesPage({
       <PageHero
         eyebrow="Site admin"
         title="Articles"
-        lead="The Bible study articles on the public blog. Drafts stay hidden until published."
+        lead="Bible study articles for the public blog and the members portal. Drafts stay hidden until published to one or both."
       />
 
       <Section tone="light">
@@ -57,7 +58,7 @@ export default async function AdminArticlesPage({
                     <div className="min-w-0 flex-1">
                       <div className="mb-1 flex flex-wrap items-center gap-2">
                         <Badge tone="neutral">{p.category}</Badge>
-                        {!p.published ? <Badge tone="sample">Draft</Badge> : null}
+                        <PublishStatusBadge website={p.published} members={p.members_published} />
                         {p.sample ? <Badge tone="sample">Sample</Badge> : null}
                       </div>
                       <h3 className="text-lg">{p.title}</h3>

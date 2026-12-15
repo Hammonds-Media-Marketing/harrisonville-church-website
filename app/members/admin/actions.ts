@@ -45,6 +45,22 @@ const flag = (form: FormData, key: string) => form.get(key) === 'on'
 /** A media link an editor may attach: an https address or a site path. Anything else is dropped. */
 const safeMediaUrl = (value: string) => (/^(https:\/\/|\/(?!\/))/i.test(value) ? value : '')
 
+/**
+ * Saves a sermon or article row. A database that has not had the
+ * members-publishing migration yet rejects the members_published column; in
+ * that case the row still saves without it so publishing to the website keeps
+ * working, and the members switch takes effect once the migration runs.
+ */
+async function writeWithoutMissingMembersFlag<T extends { members_published?: boolean }>(
+  write: (row: T) => PromiseLike<{ error: { message: string } | null }>,
+  row: T,
+) {
+  const first = await write(row)
+  if (!first.error || !/members_published/.test(first.error.message)) return first
+  const { members_published: _unused, ...rest } = row
+  return write(rest as T)
+}
+
 async function publishRefresh(paths: string[]) {
   for (const p of paths) revalidatePath(p)
   await pingIndexNow(paths)
@@ -145,11 +161,15 @@ export async function saveSermonAction(formData: FormData) {
     thumbnail: text(formData, 'thumbnail') || '/assets/images/video-placeholder.png',
     thumbnail_alt: text(formData, 'thumbnail_alt') || `Sermon thumbnail for ${title}`,
     published: flag(formData, 'published'),
+    members_published: flag(formData, 'members_published'),
     sample: false,
   }
 
   const write = (row: typeof values) =>
-    id ? supabase.from('sermons').update(row).eq('id', id) : supabase.from('sermons').insert(row)
+    writeWithoutMissingMembersFlag(
+      (r: typeof values) => (id ? supabase.from('sermons').update(r).eq('id', id) : supabase.from('sermons').insert(r)),
+      row,
+    )
   let { error } = await write(values)
 
   // A database without the audio column yet still takes a video-only save;
@@ -166,6 +186,7 @@ export async function saveSermonAction(formData: FormData) {
 
   await publishRefresh(['/resources/sermons', `/resources/sermons/${values.slug}`, '/'])
   revalidatePath('/members/admin/sermons')
+  revalidatePath('/members/sermons', 'layout')
   redirect('/members/admin/sermons?saved=1')
 }
 
@@ -218,12 +239,14 @@ export async function saveArticleAction(formData: FormData) {
       .map((s) => s.trim())
       .filter(Boolean),
     published: flag(formData, 'published'),
+    members_published: flag(formData, 'members_published'),
     sample: false,
   }
 
-  const { error } = id
-    ? await supabase.from('blog_posts').update(values).eq('id', id)
-    : await supabase.from('blog_posts').insert(values)
+  const { error } = await writeWithoutMissingMembersFlag(
+    (row: typeof values) => (id ? supabase.from('blog_posts').update(row).eq('id', id) : supabase.from('blog_posts').insert(row)),
+    values,
+  )
 
   if (error) {
     console.warn('[admin] article save failed:', error.message)
@@ -232,6 +255,7 @@ export async function saveArticleAction(formData: FormData) {
 
   await publishRefresh(['/blog', `/blog/${slug}`, '/feed.xml'])
   revalidatePath('/members/admin/articles')
+  revalidatePath('/members/articles', 'layout')
   redirect('/members/admin/articles?saved=1')
 }
 
