@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { approvalFeedback, classifyResendError, normalizeRecipientEmail, renderWelcomeEmail, sendWelcomeEmail, takeRateLimitSlot, welcomeEmailSubject, welcomeSendFeedback } from '@/lib/portal/email'
+import { passwordResetUrl, renderPasswordResetEmail, approvalFeedback, classifyResendError, normalizeRecipientEmail, renderWelcomeEmail, sendWelcomeEmail, takeRateLimitSlot, welcomeEmailSubject, welcomeSendFeedback } from '@/lib/portal/email'
 
 test('recipient normalization accepts one clean address', () => {
   assert.equal(normalizeRecipientEmail('  Person@Example.com '), 'person@example.com')
@@ -68,4 +68,16 @@ test('test-send rate limit allows five per window', () => {
   for (let i = 0; i < 5; i++) assert.ok(takeRateLimitSlot(key, 5, 1000, 1000 + i))
   assert.ok(!takeRateLimitSlot(key, 5, 1000, 1010))
   assert.ok(takeRateLimitSlot(key, 5, 1000, 3000), 'window has passed')
+})
+
+test('password reset email links to the reset page with the token, escaped', () => {
+  const url = passwordResetUrl('abc/+=123')
+  assert.match(url, /\/members\/reset-password\?token_hash=abc%2F%2B%3D123$/)
+  const { subject, html, text } = renderPasswordResetEmail({ resetUrl: `${url}&x=<y>`, fullName: 'Jim <b> Bradford' })
+  assert.match(subject, /Reset your .* member password/)
+  assert.match(html, /Hello Jim,/)
+  assert.match(html, /token_hash=abc%2F%2B%3D123&amp;x=&lt;y&gt;/)
+  assert.ok(!html.includes('<y>'))
+  assert.match(text, /token_hash=abc%2F%2B%3D123/)
+  assert.match(renderPasswordResetEmail({ resetUrl: url }).text, /^Hello,/)
 })

@@ -3,6 +3,8 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getSupabaseServer } from '@/lib/supabase-server'
+import { getSupabaseAdmin } from '@/lib/supabase-admin'
+import { normalizeRecipientEmail, passwordResetUrl, renderPasswordResetEmail, sendEmail, takeRateLimitSlot } from '@/lib/portal/email'
 import { requireApprovedMember, requireMember } from '@/lib/portal/data'
 import { isValidDateKey } from '@/lib/portal/time'
 import type { PlatformCategory } from '@/lib/portal/types'
@@ -282,25 +284,74 @@ export async function recordInstalledAppAction(input: { platformCategory: Platfo
 // Password recovery
 // ---------------------------------------------------------------------------
 
-export async function requestPasswordResetAction(_prev: { error: string; success: string }, formData: FormData) {
-  const supabase = await getSupabaseServer()
-  const email = text(formData, 'email').toLowerCase()
-  if (!supabase) return { error: 'The members area is not connected yet.', success: '' }
+type PasswordFormState = { error: string; success: string }
+
+const RESET_SENT = 'If that address has a member account, a reset link is on its way. Check your email, including the spam folder.'
+
+/**
+ * Emails a reset link. The link is minted with the service role and sent
+ * through Resend rather than Supabase's built-in recovery email, because
+ * that email's link only works in the browser that asked for it (it depends
+ * on a PKCE cookie this server action cannot set) and is used up by the
+ * first thing that opens it, which is often a mail scanner. Our link
+ * carries the token to /members/reset-password, where it is checked only
+ * when the member submits a new password, on any device.
+ */
+export async function requestPasswordResetAction(_prev: PasswordFormState, formData: FormData): Promise<PasswordFormState> {
+  const email = normalizeRecipientEmail(text(formData, 'email'))
   if (!email) return { error: 'Enter the email address on your member account.', success: '' }
-  const origin = (process.env.NEXT_PUBLIC_SITE_URL ?? '').replace(/\/$/, '')
-  await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${origin}/members/auth/confirm?next=/members/reset-password` })
-  // Same message whether or not the account exists, so addresses cannot be probed.
-  return { error: '', success: 'If that address has a member account, a reset link is on its way. Check your email.' }
+  const admin = getSupabaseAdmin()
+  if (!admin) return { error: 'Password reset by email is not set up yet. Please contact the church office.', success: '' }
+  // Slows someone flooding a member's inbox (per address, per server instance).
+  if (!takeRateLimitSlot(`password-reset:${email}`, 3, 15 * 60 * 1000)) return { error: '', success: RESET_SENT }
+
+  const { data, error } = await admin.auth.admin.generateLink({ type: 'recovery', email })
+  const tokenHash = data?.properties?.hashed_token
+  if (error || !tokenHash) {
+    // No such account is the expected case here; anything else is worth a log line.
+    if (error && error.status !== 404 && error.code !== 'user_not_found') console.warn('[members] reset link failed:', error.message)
+    // Same message whether or not the account exists, so addresses cannot be probed.
+    return { error: '', success: RESET_SENT }
+  }
+
+  const fullName = typeof data.user?.user_metadata?.full_name === 'string' ? data.user.user_metadata.full_name : null
+  const result = await sendEmail({ to: email, ...renderPasswordResetEmail({ resetUrl: passwordResetUrl(tokenHash), fullName }) })
+  if (result.status !== 'sent') {
+    console.error(`[members] reset email not sent: ${result.status}${result.reason ? ` (${result.reason})` : ''}`)
+    return { error: 'We could not send the reset email just now. Please try again in a few minutes, or contact the church office.', success: '' }
+  }
+  return { error: '', success: RESET_SENT }
 }
 
-export async function updatePasswordAction(_prev: { error: string; success: string }, formData: FormData) {
+export async function updatePasswordAction(_prev: PasswordFormState, formData: FormData): Promise<PasswordFormState> {
   const supabase = await getSupabaseServer()
   if (!supabase) return { error: 'The members area is not connected yet.', success: '' }
   const password = String(formData.get('password') ?? '')
   const confirm = String(formData.get('confirm_password') ?? '')
+  // Check the form before spending the one-time link.
   if (password.length < 8) return { error: 'Use at least 8 characters.', success: '' }
   if (password !== confirm) return { error: 'The two passwords do not match.', success: '' }
+
+  const tokenHash = text(formData, 'token_hash')
+  if (tokenHash) {
+    const { error: verifyError } = await supabase.auth.verifyOtp({ type: 'recovery', token_hash: tokenHash })
+    if (verifyError) {
+      // A second try after the link was already accepted still has its session.
+      const { data } = await supabase.auth.getUser()
+      if (!data.user) return { error: 'This reset link has expired or was already used. Request a new one below.', success: '' }
+    }
+  } else {
+    const { data } = await supabase.auth.getUser()
+    if (!data.user) return { error: 'This page needs a reset link. Request a new one below.', success: '' }
+  }
+
   const { error } = await supabase.auth.updateUser({ password })
-  if (error) return { error: 'That password could not be saved. Request a new reset link and try again.', success: '' }
-  return { error: '', success: 'Your password has been updated.' }
+  if (error) {
+    if (error.code === 'same_password') return { error: 'That is your current password. Choose a different one.', success: '' }
+    if (error.code === 'weak_password') return { error: 'That password is too easy to guess. Choose a longer or less common one.', success: '' }
+    console.warn('[members] password update failed:', error.message)
+    return { error: 'That password could not be saved. Please try again.', success: '' }
+  }
+  revalidatePath('/members', 'layout')
+  return { error: '', success: 'Your password has been updated and you are signed in.' }
 }
