@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation'
 import { getSupabaseBrowser } from '@/lib/supabase-browser'
 import { chatUnreadTotalAction } from '@/app/members/chat/actions'
 import { CountBadge } from '@/components/primitives/Feedback'
-import { CalendarIcon, HomeIcon, MessageIcon, UserIcon, UsersIcon } from '@/components/ui/icons'
+import { BookIcon, CalendarIcon, HomeIcon, MessageIcon, PlayIcon, UserIcon, UsersIcon } from '@/components/ui/icons'
 
 /**
  * Members-area navigation. On desktop it is a horizontal bar under the site
@@ -14,7 +14,7 @@ import { CalendarIcon, HomeIcon, MessageIcon, UserIcon, UsersIcon } from '@/comp
  * used destinations, so the portal feels like an app when installed.
  */
 
-export type NavItem = { href: string; label: string; icon: 'home' | 'directory' | 'chat' | 'calendar' | 'profile' | 'events' | 'admin' }
+export type NavItem = { href: string; label: string; icon: 'home' | 'directory' | 'chat' | 'calendar' | 'profile' | 'events' | 'sermons' | 'articles' | 'admin' }
 
 const icons: Record<NavItem['icon'], ReactNode> = {
   home: <HomeIcon className="h-5 w-5" />,
@@ -23,6 +23,8 @@ const icons: Record<NavItem['icon'], ReactNode> = {
   calendar: <CalendarIcon className="h-5 w-5" />,
   profile: <UserIcon className="h-5 w-5" />,
   events: <CalendarIcon className="h-5 w-5" />,
+  sermons: <PlayIcon className="h-5 w-5" />,
+  articles: <BookIcon className="h-5 w-5" />,
   admin: <UserIcon className="h-5 w-5" />,
 }
 

@@ -4,8 +4,9 @@ import { Container, Section } from '@/components/primitives/Layout'
 import { PageHero } from '@/components/blocks/PageHero'
 import { Surface } from '@/components/primitives/Surface'
 import { Button } from '@/components/primitives/Button'
-import { CheckboxField, FieldShell, TextArea, TextField } from '@/components/primitives/Field'
+import { FieldShell, TextArea, TextField } from '@/components/primitives/Field'
 import { AdminNotices } from '@/components/members/AdminNotices'
+import { PublishTargetsField } from '@/components/members/PublishTargetsField'
 import { ImageUploadField } from '@/components/members/ImageUploadField'
 import { AudioUploadField } from '@/components/members/AudioUploadField'
 import { getSupabaseServer } from '@/lib/supabase-server'
@@ -156,12 +157,11 @@ export default async function EditSermonPage({
                 <TextField id="sermon-thumb-alt" name="thumbnail_alt" defaultValue={sermon?.thumbnail_alt ?? ''} />
               </FieldShell>
 
-              <CheckboxField
-                id="sermon-published"
-                name="published"
-                label="Published"
-                helper="Unchecked keeps the sermon out of the public library."
-                defaultChecked={sermon?.published ?? true}
+              <PublishTargetsField
+                idPrefix="sermon"
+                kind="sermon"
+                website={sermon?.published ?? true}
+                members={sermon?.members_published ?? sermon?.published ?? true}
               />
 
               <div className="flex items-center gap-3">

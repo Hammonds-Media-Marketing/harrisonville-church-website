@@ -1,4 +1,5 @@
 import { cache } from 'react'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { getSupabase } from '@/lib/supabase'
 import type { Database } from '@/lib/database.types'
 import type { Sermon } from '@/content/types'
@@ -61,4 +62,39 @@ export async function getSermon(slug: string): Promise<Sermon | undefined> {
 export async function sermonSeries(): Promise<string[]> {
   const all = await fetchSermons()
   return Array.from(new Set(all.map((s) => s.series).filter(Boolean))) as string[]
+}
+
+// ---------------------------------------------------------------------------
+// Members portal. Reads run under the signed-in member's session, so Row
+// Level Security returns rows published to members (approved members only).
+// Member-only sermons never reach the public functions above, which keep
+// filtering on `published` (publish to website).
+// ---------------------------------------------------------------------------
+
+type Client = SupabaseClient<Database>
+
+/** Sermons published to members, newest first. Empty when none or on error. */
+export async function memberSermons(supabase: Client): Promise<Sermon[]> {
+  const { data, error } = await supabase
+    .from('sermons')
+    .select('*')
+    .eq('members_published', true)
+    .order('date', { ascending: false })
+
+  if (error) {
+    // Before the members-publishing migration runs there is no members flag;
+    // members see what the website shows until then.
+    if (/members_published/.test(error.message)) {
+      const fallback = await supabase.from('sermons').select('*').eq('published', true).order('date', { ascending: false })
+      return (fallback.data ?? []).map(mapSermon)
+    }
+    console.warn('[sermons] members read failed:', error.message)
+    return []
+  }
+  return (data ?? []).map(mapSermon)
+}
+
+/** One sermon published to members, by slug. */
+export async function getMemberSermon(supabase: Client, slug: string): Promise<Sermon | undefined> {
+  return (await memberSermons(supabase)).find((s) => s.slug === slug)
 }

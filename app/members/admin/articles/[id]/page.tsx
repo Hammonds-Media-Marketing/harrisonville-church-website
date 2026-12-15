@@ -4,8 +4,9 @@ import { Container, Section } from '@/components/primitives/Layout'
 import { PageHero } from '@/components/blocks/PageHero'
 import { Surface } from '@/components/primitives/Surface'
 import { Button } from '@/components/primitives/Button'
-import { CheckboxField, FieldShell, SelectField, TextArea, TextField } from '@/components/primitives/Field'
+import { FieldShell, SelectField, TextArea, TextField } from '@/components/primitives/Field'
 import { AdminNotices } from '@/components/members/AdminNotices'
+import { PublishTargetsField } from '@/components/members/PublishTargetsField'
 import { ImageUploadField } from '@/components/members/ImageUploadField'
 import { RichTextBodyEditor } from '@/components/members/RichTextBodyEditor'
 import { getSupabaseServer } from '@/lib/supabase-server'
@@ -217,12 +218,11 @@ export default async function EditArticlePage({
                 </FieldShell>
               </div>
 
-              <CheckboxField
-                id="post-published"
-                name="published"
-                label="Published"
-                helper="Unchecked keeps the article as a draft."
-                defaultChecked={post?.published ?? false}
+              <PublishTargetsField
+                idPrefix="post"
+                kind="article"
+                website={post?.published ?? false}
+                members={post?.members_published ?? post?.published ?? false}
               />
 
               <div className="flex items-center gap-3">

@@ -84,7 +84,8 @@ export function EventCard({ event }: { event: ChurchEvent }) {
   )
 }
 
-export function SermonCard({ sermon }: { sermon: Sermon }) {
+/** `href` defaults to the public sermon page; the members portal links to its own. */
+export function SermonCard({ sermon, href }: { sermon: Sermon; href?: string }) {
   const audioOnly = Boolean(sermon.audioUrl) && !sermon.videoUrl
   return (
     <Surface tone="card" interactive className="relative flex h-full flex-col gap-3 p-0">
@@ -110,7 +111,7 @@ export function SermonCard({ sermon }: { sermon: Sermon }) {
       <div className="flex flex-1 flex-col gap-2 p-5">
         <h3 className="text-xl">
           {/* The stretched link makes the whole card open the sermon. */}
-          <Link href={`/resources/sermons/${sermon.slug}`} className="after:absolute after:inset-0 hover:text-link-hover">
+          <Link href={href ?? `/resources/sermons/${sermon.slug}`} className="after:absolute after:inset-0 hover:text-link-hover">
             {sermon.title}
           </Link>
         </h3>
@@ -131,10 +132,11 @@ export function SermonCard({ sermon }: { sermon: Sermon }) {
   )
 }
 
-export function PostCard({ post, author }: { post: BlogPost; author?: Author }) {
+/** `href` defaults to the public article page; the members portal links to its own. */
+export function PostCard({ post, author, href }: { post: BlogPost; author?: Author; href?: string }) {
   return (
     <Surface tone="card" interactive className="flex h-full flex-col gap-3 p-0">
-      <Link href={`/blog/${post.slug}`} className="group flex h-full flex-col">
+      <Link href={href ?? `/blog/${post.slug}`} className="group flex h-full flex-col">
         <div className="relative aspect-[16/9] overflow-hidden rounded-t-lg bg-surface">
           <Image
             src={post.featureImage}

@@ -7,6 +7,7 @@ import { Surface } from '@/components/primitives/Surface'
 import { Badge } from '@/components/primitives/Badge'
 import { Button } from '@/components/primitives/Button'
 import { AdminNotices } from '@/components/members/AdminNotices'
+import { PublishStatusBadge } from '@/components/members/PublishTargetsField'
 import { getSupabaseServer } from '@/lib/supabase-server'
 import { deleteSermonAction } from '@/app/members/admin/actions'
 
@@ -36,7 +37,7 @@ export default async function AdminSermonsPage({
       <PageHero
         eyebrow="Site admin"
         title="Sermons"
-        lead="The public sermon and video library. The newest published sermon becomes the featured lesson."
+        lead="Sermons for the public library and the members portal. The newest sermon published to the website becomes the featured lesson."
       />
 
       <Section tone="light">
@@ -57,7 +58,7 @@ export default async function AdminSermonsPage({
                     <div className="min-w-0 flex-1">
                       <div className="mb-1 flex flex-wrap items-center gap-2">
                         {s.series ? <Badge tone="neutral">{s.series}</Badge> : null}
-                        {!s.published ? <Badge tone="sample">Draft</Badge> : null}
+                        <PublishStatusBadge website={s.published} members={s.members_published} />
                         {s.sample ? <Badge tone="sample">Sample</Badge> : null}
                       </div>
                       <h3 className="text-lg">{s.title}</h3>

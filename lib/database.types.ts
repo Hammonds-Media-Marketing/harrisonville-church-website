@@ -144,6 +144,7 @@ export type Database = {
           meta_description: string
           og_description: string
           og_title: string
+          members_published: boolean
           published: boolean
           read_minutes: number
           related_slugs: string[]
@@ -168,6 +169,7 @@ export type Database = {
           meta_description: string
           og_description: string
           og_title: string
+          members_published?: boolean
           published?: boolean
           read_minutes?: number
           related_slugs?: string[]
@@ -192,6 +194,7 @@ export type Database = {
           meta_description?: string
           og_description?: string
           og_title?: string
+          members_published?: boolean
           published?: boolean
           read_minutes?: number
           related_slugs?: string[]
@@ -1305,6 +1308,7 @@ export type Database = {
           date: string
           duration_minutes: number
           id: string
+          members_published: boolean
           published: boolean
           sample: boolean
           scripture: string
@@ -1324,6 +1328,7 @@ export type Database = {
           date: string
           duration_minutes?: number
           id?: string
+          members_published?: boolean
           published?: boolean
           sample?: boolean
           scripture: string
@@ -1343,6 +1348,7 @@ export type Database = {
           date?: string
           duration_minutes?: number
           id?: string
+          members_published?: boolean
           published?: boolean
           sample?: boolean
           scripture?: string
