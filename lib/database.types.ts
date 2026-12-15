@@ -1389,6 +1389,10 @@ export type Database = {
         Args: { target_family_id: string; target_member_id: string }
         Returns: undefined
       }
+      admin_remove_member: {
+        Args: { target_member_id: string }
+        Returns: undefined
+      }
       calendar_group_options: {
         Args: Record<PropertyKey, never>
         Returns: {

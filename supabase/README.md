@@ -8,10 +8,11 @@ Supabase powers two things:
    roles and approval, members-only announcements, and a privacy-aware member
    directory at `/members`.
 
-There is **no service-role key anywhere in the app**. Every query — public,
-member, or admin — runs through the anon key or the signed-in user's session,
-so Row Level Security is the entire authorization model and the policies below
-are load-bearing.
+Every query made for a visitor, member, or admin runs through the anon key or
+the signed-in user's session, so Row Level Security is the authorization model
+and the policies below are load-bearing. The service-role key is used in only
+two server-side places, neither acting as a signed-in member: the cron routes
+and minting a password reset link (`lib/supabase-admin.ts`).
 
 ## Tables
 
@@ -69,6 +70,24 @@ where email = 'the-first-admin@example.com';
 ```
 
 Every later approval happens in the on-site admin.
+
+### Password reset
+
+`/members/forgot-password` mints a recovery link with the service role
+(`auth.admin.generateLink`) and emails it through Resend, so it needs
+`SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, and `WELCOME_EMAIL_FROM`. The
+link goes to `/members/reset-password?token_hash=...`; the token is verified
+only when the member submits a new password. Supabase's own recovery email is
+not used: its link works only in the browser that requested it and is spent by
+whatever opens it first (often a mail scanner), which is why resets failed
+before.
+
+### Removing a member
+
+The Remove button calls `admin_remove_member()` (migration `20261215120000`),
+which deletes the auth user; the profile, messages, RSVPs, and sign-ups
+cascade. The person can no longer sign in and can request access again with
+the same email. Special events that member organized are deleted with them.
 
 ## Row Level Security
 
@@ -180,7 +199,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_...   # or the legacy anon key
 # Member portal
 RESEND_API_KEY=                 # welcome email on approval; blank = skip
 WELCOME_EMAIL_FROM="Harrisonville Church of Christ <no-reply@harrisonvillecoc.com>"
-SUPABASE_SERVICE_ROLE_KEY=      # server only; used by the two cron routes
+SUPABASE_SERVICE_ROLE_KEY=      # server only; cron routes and password reset links
 CRON_SECRET=                    # bearer token the cron scheduler sends
 NEXT_PUBLIC_VAPID_PUBLIC_KEY=   # web push public key; blank hides the phone toggle
 ```

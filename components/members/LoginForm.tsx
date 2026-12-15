@@ -19,7 +19,7 @@ export function LoginForm() {
   const [mode, setMode] = useState<Mode>('sign-in')
   const [error, setError] = useState<string | null>(
     searchParams.get('error') === 'confirm'
-      ? 'That confirmation link is invalid or expired. Try signing in, or request access again.'
+      ? 'That link could not sign you in here. If you were confirming your email, it is confirmed: sign in below with the password you chose. If you forgot your password, use the link under the form.'
       : null
   )
   const [notice, setNotice] = useState<string | null>(null)

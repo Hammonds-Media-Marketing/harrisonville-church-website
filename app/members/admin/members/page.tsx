@@ -8,6 +8,7 @@ import { Surface } from '@/components/primitives/Surface'
 import { Badge } from '@/components/primitives/Badge'
 import { Button } from '@/components/primitives/Button'
 import { Avatar } from '@/components/primitives/Avatar'
+import { ConfirmSubmitButton } from '@/components/portal/ConfirmSubmitButton'
 import { CheckboxField, SelectField } from '@/components/primitives/Field'
 import { EmptyState, Notice, ParamNotices, StatTile } from '@/components/primitives/Feedback'
 import { UsersIcon } from '@/components/ui/icons'
@@ -62,7 +63,7 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
       <Section tone="light">
         <Container className="max-w-4xl">
           {noticeText ? <Notice tone={noticeTone} className="mb-5">{noticeText}</Notice> : null}
-          <ParamNotices params={{ ...params, notice: undefined }} messages={{ 'error:self': 'You cannot remove, decline, or demote your own admin account.', 'error:rate': 'Too many emails in a short time. Wait a few minutes.', deleted: 'The account was removed.' }} />
+          <ParamNotices params={{ ...params, notice: undefined }} messages={{ 'error:self': 'You cannot remove, decline, or demote your own admin account.', 'error:rate': 'Too many emails in a short time. Wait a few minutes.', 'error:delete': 'The account could not be removed. Nothing was changed. Try again, and if it keeps happening contact Hammonds Media.', 'error:save': 'That change could not be saved. Try again.', deleted: 'The account was removed. That person can no longer sign in, and can request access again with the same email.' }} />
 
           <div className="mb-8 grid grid-cols-3 gap-3">
             <StatTile label="Waiting" value={pending.length} tone={pending.length ? 'gold' : 'default'} />
@@ -162,9 +163,13 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
                     {m.id !== ctx.userId ? (
                       <form action={removeMemberAction}>
                         <input type="hidden" name="id" value={m.id} />
-                        <Button type="submit" variant="ghost" size="sm">
+                        <ConfirmSubmitButton
+                          variant="ghost"
+                          size="sm"
+                          message={`Remove ${m.full_name || m.email}? This deletes their sign-in, profile, messages, and sign-ups, and cannot be undone.`}
+                        >
                           Remove
-                        </Button>
+                        </ConfirmSubmitButton>
                       </form>
                     ) : null}
                   </div>

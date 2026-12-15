@@ -280,6 +280,83 @@ export function renderEventReminderEmail(input: EventReminderInput): { subject: 
   return { subject, html, text }
 }
 
+// ---------------------------------------------------------------------------
+// Password reset
+// ---------------------------------------------------------------------------
+
+/** How long Supabase keeps a recovery link valid (the project default). */
+export const PASSWORD_RESET_LINK_HOURS = 1
+
+export function passwordResetSubject(): string {
+  return `Reset your ${site.name} member password`
+}
+
+/** The page a reset email links to. The token is checked only when the
+ *  member submits a new password, so a mail scanner opening the link first
+ *  does not use it up. */
+export function passwordResetUrl(tokenHash: string): string {
+  return `${SITE_URL}/members/reset-password?token_hash=${encodeURIComponent(tokenHash)}`
+}
+
+export function renderPasswordResetEmail(input: { resetUrl: string; fullName?: string | null }): { subject: string; html: string; text: string } {
+  const subject = passwordResetSubject()
+  const first = input.fullName?.trim().split(/\s+/)[0]
+  const greeting = first ? `Hello ${first},` : 'Hello,'
+  const url = escapeHtml(input.resetUrl)
+  const html = `<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>${escapeHtml(subject)}</title>
+  </head>
+  <body style="margin:0;background:#f1f6f9;font-family:Helvetica,Arial,sans-serif;color:#16293b;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f1f6f9;padding:24px 12px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:640px;background:#ffffff;border:1px solid #c3d4dc;border-radius:16px;overflow:hidden;">
+            <tr>
+              <td style="background:#0b2538;padding:28px;color:#eef5f9;">
+                <div style="font-size:12px;letter-spacing:0.18em;text-transform:uppercase;font-weight:700;color:#ffcf5e;">${escapeHtml(site.name)}</div>
+                <h1 style="margin:12px 0 0;font-size:26px;line-height:1.25;font-weight:600;color:#ffffff;">Choose a new password</h1>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px;">
+                <p style="margin:0;font-size:16px;line-height:1.7;color:#16293b;">${escapeHtml(greeting)}</p>
+                <p style="margin:8px 0 0;font-size:16px;line-height:1.7;color:#16293b;">Someone asked to reset the password for your members area account. Use the button below to choose a new one. The link works once and expires in ${PASSWORD_RESET_LINK_HOURS} hour.</p>
+                <table role="presentation" cellspacing="0" cellpadding="0" style="margin:24px 0;">
+                  <tr>
+                    <td style="border-radius:999px;background:#ffcf5e;">
+                      <a href="${url}" style="display:inline-block;padding:14px 22px;color:#281f04;text-decoration:none;font-size:15px;font-weight:700;">Choose a new password</a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:0;font-size:13px;line-height:1.6;color:#4c5f70;">If the button does not work, copy this address into your browser:<br><a href="${url}" style="color:#0a6c8c;word-break:break-all;">${url}</a></p>
+                <p style="margin:20px 0 0;font-size:13px;line-height:1.6;color:#4c5f70;">If you did not ask for this, you can ignore this email. Your password stays the same.</p>
+              </td>
+            </tr>
+          </table>
+          <p style="margin:16px 0 0;font-size:12px;color:#4c5f70;">${escapeHtml(site.name)} · ${escapeHtml(churchBuildingAddress())}</p>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`
+
+  const text = [
+    greeting,
+    '',
+    'Someone asked to reset the password for your members area account.',
+    `Choose a new password here (the link works once and expires in ${PASSWORD_RESET_LINK_HOURS} hour):`,
+    input.resetUrl,
+    '',
+    'If you did not ask for this, you can ignore this email. Your password stays the same.',
+  ].join('\n')
+
+  return { subject, html, text }
+}
+
 function withHint(message: string, reason: EmailFailureReason | undefined): string {
   const hint = failureReasonHint(reason)
   return hint ? `${message} ${hint}` : message

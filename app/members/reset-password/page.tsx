@@ -16,16 +16,21 @@ export const metadata: Metadata = buildMetadata({
   noindex: true,
 })
 
-export default async function ResetPasswordPage() {
-  const { user } = await getAuthContext()
-  if (!user) redirect('/members/forgot-password')
+export default async function ResetPasswordPage({ searchParams }: { searchParams: Promise<{ token_hash?: string }> }) {
+  const { token_hash: tokenHash } = await searchParams
+  // Reached from the reset email (token in the link) or while signed in.
+  // The token is only checked when the form is submitted.
+  if (!tokenHash) {
+    const { user } = await getAuthContext()
+    if (!user) redirect('/members/forgot-password')
+  }
   return (
     <>
       <PageHero eyebrow="Members" title="Choose a new password" lead="Pick something you will remember. It must be at least 8 characters." />
       <Section tone="light">
         <Container className="max-w-lg">
           <Surface tone="card">
-            <ResetPasswordForm />
+            <ResetPasswordForm tokenHash={tokenHash} />
           </Surface>
         </Container>
       </Section>

@@ -421,10 +421,10 @@ export async function removeMemberAction(formData: FormData) {
   const id = text(formData, 'id')
   if (id === ctx.user?.id) redirect('/members/admin/members?error=self')
 
-  // Removes the profile (directory + access). The auth account itself is
-  // deleted from the Supabase dashboard; without an approved profile the
-  // account can no longer see member content.
-  const { error } = await supabase.from('member_profiles').delete().eq('id', id)
+  // Deletes the sign-in account; the profile and the member's messages,
+  // RSVPs, and sign-ups follow by cascade. The function re-checks that the
+  // caller is an admin and is not removing themself.
+  const { error } = await supabase.rpc('admin_remove_member', { target_member_id: id })
   if (error) {
     console.warn('[admin] member remove failed:', error.message)
     redirect('/members/admin/members?error=delete')
